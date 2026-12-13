@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>纽约 Uber | 等待与服务质量</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#132f37;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1170px;margin:auto;padding:32px 24px}header,nav,.row,.stats{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}small,footer{color:#526c74}b{font-size:30px;display:block;line-height:1.5}h1,h2,p{margin:4px 0 10px}h2{font-size:17px}button,select{background:white;color:inherit;padding:9px 15px;border:1px solid #ccdada;border-radius:8px;cursor:pointer;font:inherit}button.active{background:#133943;color:white}article,.stats div{background:white;padding:18px 22px;border:1px solid #dde7e6;border-radius:14px;margin:12px 0}.stats div{flex:1;min-width:160px;margin:0}.stats{margin-top:16px}nav{margin:14px 0}#bars{height:194px;display:flex;align-items:end;gap:1%}.bar{flex:1;text-align:center;cursor:pointer;font-size:12px;min-width:0}.bar i{display:block;background:#18877c;border-radius:4px 4px 0 0}.bar:hover i,.bar:focus i{background:#c86530}#detail{color:#09675d;font-weight:600}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid #edf1f3}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}#heat td:not(:first-child){padding:8px 4px;text-align:center;font-size:11px;border:1px solid white}#heat th{font-size:11px;text-align:center}footer{font-size:13px}a{color:#12675c}#cases article{border-left:5px solid #19877c}strong{color:#b55122} @media(max-width:660px){main{padding:16px 10px}.stats div{min-width:43%;padding:12px}article{padding:14px}.bar:nth-child(even) span{visibility:hidden}h1{font-size:25px}b{font-size:24px}}
+</style><main><header><div><small>NYC TLC　/　HV0003　 /　2025.01.06 — 01.19</small><h1>纽约 Uber 等待时间与服务质量</h1></div><div><button class="active" onclick="page(0)">业务监控</button> <button onclick="page(1)">案例复盘</button></div></header>
+<section id="overview"><nav><div class="row"><select aria-label="上车区域" id="zone"><option value="">全部样本区</option></select><select aria-label="日期类型" id="day"><option value="">全周</option><option value="Weekday">周一至周五</option><option value="Weekend">周末</option></select></div><small>按纽约当地请求时间统计，超时指等待超过 15 分钟</small></nav>
+<div class="stats" id="stats"></div>
+<article><div class="row"><h2>一天中的等待与行程量</h2><select aria-label="图表指标" id="metric"><option value="rate">超时率 (%)</option><option value="n">有效行程量</option><option value="avg">平均等待 (分钟)</option></select></div><p id="detail"></p><div id="bars"></div><small>请求小时（0–23）　选择柱形查看该小时明细，各指标从零开始绘制。</small></article>
+<article><h2>按超时行程量排序</h2><div class="scroll"><table id="risk"></table></div></article>
+<article><h2>区域与小时的超时率 (%)</h2><div class="scroll"><table id="heat"></table></div><small>颜色越深，超时率越高。20% 以上使用最深色，空白表示无有效观测。</small></article></section>
+<section id="cases" hidden><p>以下案例基于完整两周样本，行号从零开始。所有原因均待核查。</p>
+<article><small>01　机场运营　/　行 7686422</small><h2>JFK 周一零点的超时率从 5.63% 升至 42.80%</h2><p>1 月 6 日有 38 / 675 条超时，13 日有 211 / 493 条。请求到司机到达的中位时间从 6.70 增至 13.03 分钟，司机到达至上车从 0.83 降至 0.72 分钟。可拆分记录分别为 673、493 条。</p>优先核查派单与接驾阶段，调取机场排队、入口交通与派单日志，再按同星期同小时复测。</article>
+<article><small>02　数据质量　/　行 3093398</small><h2>944 条上车时间早于请求时间，908 条请求落在五分钟整点</h2><p>Midtown Center 示例于 03:54:13 上车，请求字段为 04:00:00。预约时间或时间取整可能影响字段含义。</p>隔离这些记录并核对预约标识和原始事件时间，避免将负等待改成零。</article>
+<article><small>03　费用核查　/　行 3409924</small><h2>19 条基础车费为负，Williamsburg 北区占 9 条</h2><p>示例行程 1.97 英里，基础车费为 −1.86 美元，等待 3 分 52 秒。该行保留在等待统计中。</p>核查退款或调整流水，再决定费用统计口径。</article><a href="../reports/incidents.csv">打开逐条规则明细 CSV</a></section>
+<footer>样本覆盖三个上车区。按行程计算，无法推断取消率、投诉率或司机供给。<a href="../reports/business_insights.md">分析记录</a></footer></main>
+<script>
+const data=DATA_HERE, el=id=>document.getElementById(id), zones=[...new Set(data.map(a=>a[0]))],fmt=n=>n.toLocaleString('en-US'),pct=x=>(100*x).toFixed(2)+'%';
+zones.forEach(z=>el('zone').add(new Option(z,z)));
+function page(i){el('overview').hidden=!!i;el('cases').hidden=!i;document.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j))}
+function summarize(rows){
+ const a=rows.flatMap(x=>x[3]).sort((x,y)=>x-y),n=a.length,t=(n-1)*.9,j=Math.floor(t),late=a.filter(v=>v>900).length;
+ return {n,late,rate:late/n,avg:a.reduce((x,y)=>x+y,0)/60/n,p90:(a[j]+(a[Math.ceil(t)]-a[j])*(t-j))/60}
+}
+const tr=(arr,t='td')=>'<tr>'+arr.map(x=>'<'+t+'>'+x+'</'+t+'>').join('')+'</tr>';
+function draw(){
+ const rows=data.filter(([z,d])=>(!el('zone').value||z===el('zone').value)&&(!el('day').value||d===el('day').value)),s=summarize(rows),hours=Array.from({length:24},(_,h)=>h),byhour=r=>hours.map(h=>summarize(r.filter(x=>x[2]===h))),hour=byhour(rows),k=el('metric').value,max=Math.max(...hour.map(x=>x[k]));
+ el('stats').innerHTML=['有效行程','平均等待 (分钟)','P90 等待 (分钟)','超时行程','超时率'].map((x,i)=>'<div><small>'+x+'</small><b>'+[fmt(s.n),s.avg.toFixed(2),s.p90.toFixed(2),fmt(s.late),pct(s.rate)][i]+'</b></div>').join('');
+ el('bars').innerHTML=hour.map((x,h)=>'<div tabindex="0" class="bar"><i style="height:'+x[k]/max*164+'px"></i><span>'+h+'</span></div>').join('');
+ function show(h){let a=hour[h];el('detail').textContent=h+' 时　'+fmt(a.n)+' 条有效行程　平均 '+a.avg.toFixed(2)+' 分钟　超时 '+fmt(a.late)+' 条 ('+pct(a.rate)+')'}
+ show(hour.findIndex(x=>x[k]===max));document.querySelectorAll('.bar').forEach((bar,h)=>bar.onfocus=bar.onmouseenter=bar.onclick=()=>show(h));
+ const groups=zones.filter(z=>rows.some(r=>r[0]===z)).map(z=>{let r=rows.filter(x=>x[0]===z);return {z,...summarize(r),hs:byhour(r)}}).sort((a,b)=>b.late-a.late);
+ el('risk').innerHTML=tr(['区域','有效行程','平均分钟','P90 分钟','超时量','超时率'],'th')+groups.map(a=>tr([a.z,fmt(a.n),a.avg.toFixed(2),a.p90.toFixed(2),fmt(a.late),pct(a.rate)])).join('');
+ el('heat').innerHTML=tr(['小时',...hours],'th')+groups.map(a=>'<tr><td>'+a.z+'</td>'+a.hs.map(x=>'<td title="'+x.late+' / '+x.n+'" style="background:rgba(6,112,103,'+Math.min(1,x.rate*5+.04)+');color:'+(x.rate>.10?'white':'#123')+'">'+(x.n?(100*x.rate).toFixed(1):'')+'</td>').join('')+'</tr>').join('')
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=draw);draw()
+</script></html>

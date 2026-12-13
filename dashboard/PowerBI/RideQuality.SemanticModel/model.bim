@@ -1,0 +1,228 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "Rides",
+        "columns": [
+          {
+            "name": "file_row_number",
+            "dataType": "int64",
+            "sourceColumn": "file_row_number",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "service_date",
+            "dataType": "string",
+            "sourceColumn": "service_date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_type",
+            "dataType": "string",
+            "sourceColumn": "day_type",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "request_hour",
+            "dataType": "int64",
+            "sourceColumn": "request_hour",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pickup_zone",
+            "dataType": "string",
+            "sourceColumn": "pickup_zone",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "wait_s",
+            "dataType": "double",
+            "sourceColumn": "wait_s",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "shared_request_flag",
+            "dataType": "string",
+            "sourceColumn": "shared_request_flag",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Rides",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"C:\\Projects\\uber-ride-quality-analysis\\dashboard\\Rides.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Selected = Table.SelectColumns(Headers, {\"file_row_number\", \"service_date\", \"day_type\", \"request_hour\", \"pickup_zone\", \"wait_s\", \"shared_request_flag\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"file_row_number\", Int64.Type}, {\"service_date\", type text}, {\"day_type\", type text}, {\"request_hour\", Int64.Type}, {\"pickup_zone\", type text}, {\"wait_s\", type number}, {\"shared_request_flag\", type text}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Valid trips",
+            "expression": "COUNT(Rides[wait_s])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Delayed trips",
+            "expression": "COALESCE(CALCULATE(COUNTROWS(Rides), KEEPFILTERS(Rides[wait_s] > 900)), 0)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Delay rate",
+            "expression": "DIVIDE([Delayed trips], [Valid trips])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Mean wait min",
+            "expression": "DIVIDE(AVERAGE(Rides[wait_s]), 60)",
+            "formatString": "0.00"
+          },
+          {
+            "name": "P90 wait min",
+            "expression": "DIVIDE(PERCENTILEX.INC(FILTER(Rides, NOT ISBLANK(Rides[wait_s])), Rides[wait_s], 0.9), 60)",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Quarantined",
+            "expression": "COUNTROWS(Rides) - [Valid trips]",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Incidents",
+        "columns": [
+          {
+            "name": "file_row_number",
+            "dataType": "int64",
+            "sourceColumn": "file_row_number",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "rule",
+            "dataType": "string",
+            "sourceColumn": "rule",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "dataType": "string",
+            "sourceColumn": "category",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pickup_zone",
+            "dataType": "string",
+            "sourceColumn": "pickup_zone",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "request_datetime",
+            "dataType": "string",
+            "sourceColumn": "request_datetime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pickup_datetime",
+            "dataType": "string",
+            "sourceColumn": "pickup_datetime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "dropoff_datetime",
+            "dataType": "string",
+            "sourceColumn": "dropoff_datetime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "wait_min",
+            "dataType": "double",
+            "sourceColumn": "wait_min",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "trip_miles",
+            "dataType": "double",
+            "sourceColumn": "trip_miles",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "base_passenger_fare",
+            "dataType": "double",
+            "sourceColumn": "base_passenger_fare",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "review_order",
+            "dataType": "int64",
+            "sourceColumn": "review_order",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Incidents",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"C:\\Projects\\uber-ride-quality-analysis\\reports\\incidents.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Selected = Table.SelectColumns(Headers, {\"file_row_number\", \"rule\", \"category\", \"pickup_zone\", \"request_datetime\", \"pickup_datetime\", \"dropoff_datetime\", \"wait_min\", \"trip_miles\", \"base_passenger_fare\", \"review_order\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"file_row_number\", Int64.Type}, {\"rule\", type text}, {\"category\", type text}, {\"pickup_zone\", type text}, {\"request_datetime\", type text}, {\"pickup_datetime\", type text}, {\"dropoff_datetime\", type text}, {\"wait_min\", type number}, {\"trip_miles\", type number}, {\"base_passenger_fare\", type number}, {\"review_order\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Flagged trips",
+            "expression": "DISTINCTCOUNT(Incidents[file_row_number])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Rule hits",
+            "expression": "COUNTROWS(Incidents)",
+            "formatString": "#,0"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "9f5068df-7b43-5292-a630-aa09ff3a67cd",
+        "fromTable": "Incidents",
+        "fromColumn": "file_row_number",
+        "toTable": "Rides",
+        "toColumn": "file_row_number",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Rides\",\"Incidents\"]"
+      }
+    ]
+  }
+}

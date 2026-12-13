@@ -1,0 +1,15 @@
+Valid trips = COUNT(Rides[wait_s])
+
+Delayed trips = COALESCE(CALCULATE(COUNTROWS(Rides), KEEPFILTERS(Rides[wait_s] > 900)), 0)
+
+Delay rate = DIVIDE([Delayed trips], [Valid trips])
+
+Mean wait min = DIVIDE(AVERAGE(Rides[wait_s]), 60)
+
+P90 wait min = DIVIDE(PERCENTILEX.INC(FILTER(Rides, NOT ISBLANK(Rides[wait_s])), Rides[wait_s], 0.9), 60)
+
+Quarantined = COUNTROWS(Rides) - [Valid trips]
+
+Flagged trips = DISTINCTCOUNT(Incidents[file_row_number])
+
+Rule hits = COUNTROWS(Incidents)

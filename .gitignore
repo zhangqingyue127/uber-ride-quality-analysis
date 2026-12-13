@@ -1,0 +1,10 @@
+.deps/
+data/
+__pycache__/
+*.tmp
+.venv/
+dashboard/PowerBI/**/.pbi/
+
+*.zip
+~$*
+.env*
