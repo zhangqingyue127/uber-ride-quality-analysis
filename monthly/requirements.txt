@@ -1,0 +1,8 @@
+duckdb==2.0.1
+fastapi==0.168.0
+uvicorn==0.56.0
+# Optional map regeneration
+pandas>=2.2
+numpy>=2
+shapely>=2.1
+pyshp>=3.0

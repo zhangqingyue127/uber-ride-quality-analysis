@@ -1,5 +1,8 @@
 .deps/
 data/
+!docs/data/
+docs/data/*
+!docs/data/*.bin
 __pycache__/
 *.tmp
 .venv/

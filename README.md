@@ -1,5 +1,33 @@
 # NYC Uber service quality and incident review
 
+**[Launch the interactive dashboard ↗](https://zhangqingyue127.github.io/uber-ride-quality-analysis/)** · No installation or sign-in · January 2025 historical data
+
+## Ride Operations · January 2025 citywide edition
+
+| Trips | Valid waits | Mean wait | P90 | Waits >15 min | Timeout rate | Unique flagged trips |
+|---:|---:|---:|---:|---:|---:|---:|
+| 15,356,455 | 15,235,488 | 4.56 min | 8.03 min | 189,786 | 1.25% | 334,492 |
+
+**Try this investigation.** Select the first LaGuardia event in the queue, compare its daily trend with earlier Mondays, then open **Review event**. The three original case studies are pinned in **Case review**. Select **3-zone sample** to reproduce the earlier JFK analysis.
+
+**Browser edition.** The KPIs include all matching trips. Detail tables and CSV exports cover all flagged records only. Notes and status stay in your browser. Run the local edition for unrestricted detail queries.
+
+**Stack.** Python, DuckDB SQL and Pandas for data preparation, FastAPI for local queries, React, TypeScript and Apache ECharts for the console. GitHub Pages serves a compressed historical snapshot with in-browser filtering.
+
+[Run the Python console](monthly/README.md) · [Power BI monthly report](monthly/PowerBI/MonthlyOps.pbix) · [Case review](monthly/screenshots/case.png) · [Audit](monthly/screenshots/audit.png)
+
+Across 15,356,455 recorded Uber trips, JFK contributed 21,993 of 189,786 timeouts (11.59%). The largest hourly excess occurred at LaGuardia on January 20 at 21:00. Of 848 valid waits, 334 exceeded 15 minutes, compared with 173 out of 1,446 in prior comparable hours. Follow the first queue item to inspect the evidence.
+
+![Operations overview](monthly/screenshots/overview.png)
+
+| Regional investigation | Case review | Data quality |
+|---|---|---|
+| [![Investigate a spike](monthly/screenshots/region.png)](monthly/screenshots/region.png) | [![Review a case](monthly/screenshots/case.png)](monthly/screenshots/case.png) | [![Audit rule hits](monthly/screenshots/audit.png)](monthly/screenshots/audit.png) |
+
+The queue ranks 380 candidate zone-hours by estimated excess timeouts. It records signals for follow-up. Changes in later weeks do not establish the effect of an intervention. Area types use a later PLUTO land-use proxy. [Definitions, source links and limitations](monthly/README.md#pipeline-and-definitions).
+
+## Original three-zone study · January 6–19 by request time
+
 [Power BI report](dashboard/ride_quality.pbix) · [Offline HTML dashboard](dashboard/index.html) · [Read the case study in Chinese](reports/business_insights.md) · [Review the Excel workbook](reports/case_review.xlsx)
 
 Download the PBIX to view the embedded data in Power BI Desktop. For the browser version, download the repository and open dashboard/index.html locally. To refresh the Power BI sources on another computer, update the CSV paths or run python src/powerbi.py from the project root to rebuild the PBIP with local paths.

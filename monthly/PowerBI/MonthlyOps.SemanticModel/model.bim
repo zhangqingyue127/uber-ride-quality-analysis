@@ -1,0 +1,321 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "Hourly",
+        "columns": [
+          {
+            "name": "slot",
+            "dataType": "string",
+            "sourceColumn": "slot",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_key",
+            "dataType": "string",
+            "sourceColumn": "day_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "hr",
+            "dataType": "int64",
+            "sourceColumn": "hr",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "zone",
+            "dataType": "string",
+            "sourceColumn": "zone",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kind",
+            "dataType": "string",
+            "sourceColumn": "kind",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n",
+            "dataType": "int64",
+            "sourceColumn": "n",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valid",
+            "dataType": "int64",
+            "sourceColumn": "valid",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "late",
+            "dataType": "int64",
+            "sourceColumn": "late",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "flagged",
+            "dataType": "int64",
+            "sourceColumn": "flagged",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "seconds",
+            "dataType": "double",
+            "sourceColumn": "seconds",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "alert",
+            "dataType": "string",
+            "sourceColumn": "alert",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Hourly",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"D:\\Uber - Data Analysis\\uber-ride-quality-analysis\\monthly\\output\\hourly.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Selected = Table.SelectColumns(Headers, {\"slot\", \"day_key\", \"hr\", \"zone\", \"kind\", \"n\", \"valid\", \"late\", \"flagged\", \"seconds\", \"alert\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"slot\", type text}, {\"day_key\", type text}, {\"hr\", Int64.Type}, {\"zone\", type text}, {\"kind\", type text}, {\"n\", Int64.Type}, {\"valid\", Int64.Type}, {\"late\", Int64.Type}, {\"flagged\", Int64.Type}, {\"seconds\", type number}, {\"alert\", type text}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Valid trips",
+            "expression": "SUM(Hourly[valid])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Late trips",
+            "expression": "SUM(Hourly[late])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Flagged trips",
+            "expression": "SUM(Hourly[flagged])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Mean wait",
+            "expression": "DIVIDE(SUM(Hourly[seconds]),60*[Valid trips])",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Timeout rate",
+            "expression": "DIVIDE([Late trips],[Valid trips])",
+            "formatString": "0.00%"
+          }
+        ]
+      },
+      {
+        "name": "Priority",
+        "columns": [
+          {
+            "name": "slot",
+            "dataType": "string",
+            "sourceColumn": "slot",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "zone",
+            "dataType": "string",
+            "sourceColumn": "zone",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "priority",
+            "dataType": "string",
+            "sourceColumn": "priority",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ride_id",
+            "dataType": "int64",
+            "sourceColumn": "ride_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "request_datetime",
+            "dataType": "string",
+            "sourceColumn": "request_datetime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pickup_datetime",
+            "dataType": "string",
+            "sourceColumn": "pickup_datetime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "wait_s",
+            "dataType": "int64",
+            "sourceColumn": "wait_s",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "approach_s",
+            "dataType": "int64",
+            "sourceColumn": "approach_s",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "boarding_s",
+            "dataType": "int64",
+            "sourceColumn": "boarding_s",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "flags",
+            "dataType": "int64",
+            "sourceColumn": "flags",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Priority",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"D:\\Uber - Data Analysis\\uber-ride-quality-analysis\\monthly\\output\\priority.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Selected = Table.SelectColumns(Headers, {\"slot\", \"zone\", \"priority\", \"ride_id\", \"request_datetime\", \"pickup_datetime\", \"wait_s\", \"approach_s\", \"boarding_s\", \"flags\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"slot\", type text}, {\"zone\", type text}, {\"priority\", type text}, {\"ride_id\", Int64.Type}, {\"request_datetime\", type text}, {\"pickup_datetime\", type text}, {\"wait_s\", Int64.Type}, {\"approach_s\", Int64.Type}, {\"boarding_s\", Int64.Type}, {\"flags\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      },
+      {
+        "name": "Alerts",
+        "columns": [
+          {
+            "name": "slot",
+            "dataType": "string",
+            "sourceColumn": "slot",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "priority",
+            "dataType": "string",
+            "sourceColumn": "priority",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "zone",
+            "dataType": "string",
+            "sourceColumn": "zone",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "hr",
+            "dataType": "int64",
+            "sourceColumn": "hr",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_key",
+            "dataType": "string",
+            "sourceColumn": "day_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valid",
+            "dataType": "int64",
+            "sourceColumn": "valid",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "late",
+            "dataType": "int64",
+            "sourceColumn": "late",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "baseline",
+            "dataType": "double",
+            "sourceColumn": "baseline",
+            "summarizeBy": "none",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "rate",
+            "dataType": "double",
+            "sourceColumn": "rate",
+            "summarizeBy": "none",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "excess",
+            "dataType": "double",
+            "sourceColumn": "excess",
+            "summarizeBy": "none",
+            "formatString": "0.00"
+          },
+          {
+            "name": "next_rate",
+            "dataType": "double",
+            "sourceColumn": "next_rate",
+            "summarizeBy": "none",
+            "formatString": "0.00%"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Alerts",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"D:\\Uber - Data Analysis\\uber-ride-quality-analysis\\monthly\\output\\alerts.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Selected = Table.SelectColumns(Headers, {\"slot\", \"priority\", \"zone\", \"hr\", \"day_key\", \"valid\", \"late\", \"baseline\", \"rate\", \"excess\", \"next_rate\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"slot\", type text}, {\"priority\", type text}, {\"zone\", type text}, {\"hr\", Int64.Type}, {\"day_key\", type text}, {\"valid\", Int64.Type}, {\"late\", Int64.Type}, {\"baseline\", type number}, {\"rate\", type number}, {\"excess\", type number}, {\"next_rate\", type number}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      }
+    ],
+    "relationships": [
+      {
+        "name": "7abbfd62-3d23-5736-a526-f526a0a54f3b",
+        "fromTable": "Priority",
+        "fromColumn": "slot",
+        "toTable": "Alerts",
+        "toColumn": "slot",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Hourly\",\"Alerts\",\"Priority\"]"
+      }
+    ]
+  }
+}

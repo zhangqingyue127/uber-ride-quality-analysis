@@ -1,0 +1,5 @@
+work/
+*.tmp
+**/.pbi/
+__pycache__/
+raw/

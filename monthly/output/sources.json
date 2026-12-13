@@ -1,0 +1,12 @@
+{
+  "version": "26v3",
+  "lots": 858312,
+  "usable": 811715,
+  "matched": 811360,
+  "hashes": {
+    "taxi_zones.zip": "f6d711917bb4340f8f644d5366c51665489eb2d426dd1a4a55677721ae5adf17",
+    "taxi_zone_lookup.csv": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+    "pluto.csv": "d8638edfe219736808fd90051ee8866186720d9f39856144e45a419aa4496f1f",
+    "fhvhv_tripdata_2025-01.parquet": "fcdef276f4e9887f2beab30590165cdea74caef50a1313d71fa01ff6afacca3a"
+  }
+}
