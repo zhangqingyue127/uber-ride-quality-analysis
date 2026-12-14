@@ -1,3 +1,16 @@
+html:lang(zh-CN) body {font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+html:lang(zh-CN) h1,html:lang(zh-CN) h2 {letter-spacing:0}
+html:lang(zh-CN) .delta {font-size:13px}
+html:lang(zh-CN) .map text {font-size:27px}
+html:lang(zh-CN) .dates select {max-width:116px}
+header {column-gap:3vw!important}
+.lang {border:1px solid #ced8e2; border-radius:5px;padding:5px 12px;color:#225e9c;font-size:13px}
+.lang:hover {background:#eff5fa}
+@media(max-width:1250px){.lang{margin-left:auto}}
+html:lang(zh-CN) .vertical .dates {font-size:12px;padding:0 4px;gap:1px}
+html:lang(zh-CN) .vertical .dates .sel {flex-shrink:1}
+html:lang(zh-CN) .vertical .dates select {max-width:108px}
+html:lang(zh-CN) .region .pad:first-child {padding-inline:12px}
 .focus {
   display:flex;
   flex-wrap:wrap;

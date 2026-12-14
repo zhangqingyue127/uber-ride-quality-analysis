@@ -1,3 +1,7 @@
+/// <reference types="vite/client" />
+import timings from "../output/benchmark_month.csv?raw";
+const [detailMs,hourlyMs]=timings.trim().split("\n").slice(1).map(row=>Number(row.split(",")[4]))
+import { zh, chooseLanguage, L, tr, dateLabel } from "./locale";
 import React, { useState as state, useEffect as effect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import * as ec from "echarts";
@@ -31,7 +35,7 @@ const num = (v: any) => (v == null ? "—" : v.toLocaleString("en-US")),
   fix = (v: any) => (v == null ? "—" : v.toFixed(2)),
   pct = (v: any) => (v == null ? "—" : fix(v * 100) + "%"),
   pp = (v: any) =>
-    v == null ? "—" : (v > 0 ? "+" : "") + fix(v * 100) + " pp",
+    v == null ? "—" : (v > 0 ? "+" : "") + fix(v * 100) + L(" pp"," 个百分点"),
   hr = (x: number) => String(x).padStart(2, "0") + ":00";
 const arr = (n: number) => Array.from({ length: n }, (_, i) => i);
 const init = (s = 0) => ({
@@ -83,13 +87,13 @@ function Loading({ v }: { v: any }) {
     <div className="empty">
       {v.error ? (
         <span>
-          Query failed · {v.error}{" "}
-          <button onClick={() => location.reload()}>Retry</button>
+          {L("Query failed ·","查询失败 ·")} {v.error}{" "}
+          <button onClick={() => location.reload()}>{L("Retry","重试")}</button>
         </span>
       ) : (
         <>
           <i className="spinner" />
-          {published ? "Loading historical data…" : "Querying local trip records…"}
+          {published ? L("Loading historical data…","正在加载历史数据…") : L("Querying local trip records…","正在查询本地行程…")}
         </>
       )}
     </div>
@@ -101,14 +105,14 @@ function Sel({ value, on, opts, label, icon: Icon }: any) {
     <label className="sel">
       {Icon && <Icon size={15} />}
       <select
-        aria-label={label}
-        title={label}
+        aria-label={tr(label)}
+        title={tr(label)}
         value={value}
         onChange={(e) => on(e.target.value)}
       >
         {opts.map((o: any, i: number) => (
           <option key={i} value={Array.isArray(o) ? o[0] : i}>
-            {Array.isArray(o) ? o[1] : o}
+            {tr(Array.isArray(o) ? o[1] : o)}
           </option>
         ))}
       </select>
@@ -174,7 +178,7 @@ function Filters({ side = false }: any) {
       {!f.s && sel("k", "Area type", kinds)}
       <button className="quiet" onClick={() => go(init(f.s))}>
         <RotateCcw size={14} />
-        Reset
+        {L("Reset","重置")}
       </button>
     </div>
   );
@@ -191,25 +195,25 @@ function Strip({ t }: any) {
         ["Flagged trips", num(t.flagged), -1],
       ].map(([title, v, u]: any, i) => (
         <div key={title}>
-          <span>{title}</span>
+          <span>{tr(title)}</span>
           <strong>
-            {v} <small>{typeof u == "string" ? u : ""}</small>
+            {v} <small>{typeof u == "string" ? L("min","分钟") : ""}</small>
           </strong>
           {i === 3 ? (
             <button className="link" onClick={() => trip(1)}>
-              {num(t.late)} over 15 min ↗
+              {num(t.late)} {L("over 15 min ↗","条等待超过 15 分钟 ↗")}
             </button>
           ) : i === 4 ? (
             <button className="link" onClick={() => trip(-1)}>
-              Review records ↗
+              {L("Review records ↗","查看核查明细 ↗")}
             </button>
           ) : (
             <small>
               {
                 [
-                  num(t.n) + " total records",
-                  "Request to pickup",
-                  "90th percentile",
+                  num(t.n) + L(" total records"," 条原始记录"),
+                  tr("Request to pickup"),
+                  tr("90th percentile"),
                 ][i]
               }
             </small>
@@ -249,7 +253,7 @@ function City({ d }: any) {
   return (
     <section>
       <div className="head">
-        <h2>Service quality by zone</h2>
+        <h2>{L("Service quality by zone","区域服务质量")}</h2>
         <Sel
           label="Map metric"
           opts={["Timeout rate", "Timeout trips"]}
@@ -319,7 +323,7 @@ function City({ d }: any) {
             [390, 315, "MANHATTAN"],
           ].map(([x, y, n]) => (
             <text key={n} x={x} y={y}>
-              {n}
+              {tr(String(n))}
             </text>
           ))}
           {[
@@ -365,17 +369,17 @@ function City({ d }: any) {
           )}
         </svg>
         <div className="maptitle">
-          NEW YORK CITY
+          {L("NEW YORK CITY","纽约市")}
           <br />
           <small>
-            {Object.keys(data).filter((i) => M.paths[i]).length} mapped zones
+            {Object.keys(data).filter((i) => M.paths[i]).length} {L("mapped zones","个区域有行程")}
           </small>
         </div>
         <div className="zoom">
           {[Plus, Minus, LocateFixed].map((I, i) => (
             <button
               key={i}
-              title={["Zoom in", "Zoom out", "Recenter"][i]}
+              title={tr(["Zoom in", "Zoom out", "Recenter"][i])}
               onClick={() => {
                 scale(
                   i === 2 ? 1 : Math.min(6, Math.max(1, zoom + (i ? -1 : 1))),
@@ -395,10 +399,10 @@ function City({ d }: any) {
               ? pct(data[tip].rate) +
                 " · " +
                 num(data[tip].late) +
-                " timeouts / " +
+                L(" timeouts / "," 条超时 / ") +
                 num(data[tip].valid) +
-                " valid"
-              : "No matching trips"}
+                L(" valid"," 条有效")
+              : L("No matching trips","无匹配行程")}
           </div>
         )}
         <div className="legend">
@@ -414,7 +418,7 @@ function City({ d }: any) {
           ))}
           <span>
             <b style={{ background: "#e3e5e5" }} />
-            N/A
+            {L("N/A","无数据")}
           </span>
         </div>
       </div>
@@ -428,13 +432,13 @@ function Queue({ d }: any) {
     <section className="queue">
       <div className="head">
         <h2>
-          Investigation queue <em>{q.length}</em>
+          {L("Investigation queue","异常调查队列")} <em>{q.length}</em>
         </h2>
-        <small>{f.r ? "By hits · top 50" : "By excess timeouts"}</small>
+        <small>{f.r ? L("By hits · top 50","按命中量 · 前 50") : L("By excess timeouts","按超出基线的行程量排序")}</small>
       </div>
       {!first ? (
         <div className="empty">
-          No qualifying events. Broaden the scope or check baseline coverage.
+          {L("No qualifying events. Broaden the scope or check baseline coverage.","当前范围没有符合条件的异动，请扩大范围或检查历史样本量。")}
         </div>
       ) : (
         <div className="events">
@@ -458,23 +462,23 @@ function Queue({ d }: any) {
               <div>
                 <strong>{x.zone}</strong>
                 <small>
-                  Jan {+x.day_key.slice(-2)} · {hr(x.hr)}{" "}
-                  {f.s ? "request" : "pickup"} ·{" "}
+                  {dateLabel(+x.day_key.slice(-2))} · {hr(x.hr)}{" "}
+                  {f.s ? L("request","请求") : L("pickup","上车")} ·{" "}
                   {f.r
-                    ? num(x.hits) + " hits"
-                    : num(x.late) + " / " + num(x.valid) + " timed out"}
+                    ? num(x.hits) + L(" hits"," 条命中")
+                    : num(x.late) + " / " + num(x.valid) + L(" timed out"," 条超时")}
                 </small>
                 {i === 0 && !f.r && (
                   <p>
-                    {pct(x.rate)} timed out vs {pct(x.baseline)} historically.
+                    {zh ? <>超时率 {pct(x.rate)}，历史同期为 {pct(x.baseline)}。估算比基线<b>多 {Math.round(x.excess)} 条超时行程</b>。</> : <>{pct(x.rate)} timed out vs {pct(x.baseline)} historically.
                     About <b>{Math.round(x.excess)} more trips</b> exceeded 15
-                    min than expected.
+                    min than expected.</>}
                   </p>
                 )}
               </div>
               <div className="delta">
                 {f.r ? num(x.hits) : pp(x.delta)}
-                <small>{f.r ? "Prior " + num(x.prior_n) : pct(x.rate)}</small>
+                <small>{f.r ? L("Prior ","上周 ") + num(x.prior_n) : pct(x.rate)}</small>
               </div>
               <ChevronRight size={16} />
             </button>
@@ -483,10 +487,10 @@ function Queue({ d }: any) {
       )}
       <footer>
         {f.r
-          ? "Hit counts vs 7 days earlier. Missing matches shown as —."
+          ? L("Hit counts vs 7 days earlier. Missing matches shown as —.","命中量与上周同期对比，缺失值显示为 —。")
           : f.s
-            ? "Prior week · ≥100 valid trips per slot · rise ≥5 pp"
-            : "Same zone, weekday & hour · prior 3 weeks · ≥2 comparable weeks"}
+            ? L("Prior week · ≥100 valid trips per slot · rise ≥5 pp","与上周同期相比 · 两期各至少 100 条有效行程 · 上升至少 5 个百分点")
+            : L("Same zone, weekday & hour · prior 3 weeks · ≥2 comparable weeks","同区域、同星期、同小时 · 回看前 3 周 · 至少 2 周可比")}
       </footer>
     </section>
   );
@@ -530,21 +534,21 @@ function Trend({ d, daily = false }: any) {
         );
   const title =
     [
-      "Mean wait",
-      "Median",
+      tr("Mean wait"),
+      tr("Median"),
       "P90",
       "P95",
-      "Timeout rate",
-      "Timeout trips",
-      "Valid trips",
-    ][metric] + (metric < 4 ? " (min)" : metric === 4 ? " (%)" : "");
+      tr("Timeout rate"),
+      tr("Timeout trips"),
+      tr("Valid trips"),
+    ][metric] + (metric < 4 ? L(" (min)","（分钟）") : metric === 4 ? " (%)" : "");
   const peak = a
     .filter((x: any) => !daily || (x.d >= f.a && x.d <= f.b))
     .sort((x, y) => y.late - x.late)[0];
   return (
     <section className="pad">
       <div className="head">
-        <h2>{daily ? "Daily trend" : "Hourly profile"}</h2>
+        <h2>{daily ? L("Daily trend","每日趋势") : L("Hourly profile","分时趋势")}</h2>
         <Sel
           label="Trend metric"
           value={metric}
@@ -577,7 +581,7 @@ function Trend({ d, daily = false }: any) {
           grid: { left: 5, right: 6, bottom: 10, top: 51, containLabel: true },
           xAxis: {
             type: "category",
-            data: a.map((x: any) => (daily ? "Jan " + x.d : hr(x.d))),
+            data: a.map((x: any) => (daily ? dateLabel(x.d) : hr(x.d))),
             axisTick: { show: false },
           },
           yAxis: [
@@ -587,14 +591,14 @@ function Trend({ d, daily = false }: any) {
           series: [
             {
               type: "bar",
-              name: metric === 6 ? "Timeouts" : "Valid",
+              name: tr(metric === 6 ? "Timeouts" : "Valid"),
               color: "#c6daee",
               data: a.map((x: any) => (metric === 6 ? x.late : x.valid)),
               barMaxWidth: 30,
             },
             ...[a, prev].map((list, i) => ({
               type: "line",
-              name: i ? "7 days earlier" : title,
+              name: i ? tr("7 days earlier") : title,
               yAxisIndex: 1,
               color: i ? "#a97837" : "#2062a1",
               lineStyle: { type: i ? "dashed" : "solid" },
@@ -606,29 +610,29 @@ function Trend({ d, daily = false }: any) {
       />
       {peak && (
         <p>
-          Most timeouts · {daily ? "Jan " + peak.d : hr(peak.d)} ·{" "}
+          {L("Most timeouts","超时最多")} · {daily ? dateLabel(peak.d) : hr(peak.d)} ·{" "}
           <button
             className="link"
             onClick={() =>
               trip(1, daily ? { a: peak.d, b: peak.d } : { h: peak.d })
             }
           >
-            {num(peak.late)} trips ↗
+            {num(peak.late)} {L("trips ↗","条超时 ↗")}
           </button>{" "}
-          of {num(peak.valid)} valid ({pct(peak.rate)}).
+          {L("of ","/ ")}{num(peak.valid)} {L("valid","条有效")} ({pct(peak.rate)}).
         </p>
       )}
       <small>
-        Bars use left axis. Lines use right axis.{" "}
+        {L("Bars use left axis. Lines use right axis.","柱形看左轴，折线看右轴。")}{" "}
         {daily
-          ? "Prior points align by weekday."
+          ? L("Prior points align by weekday.","对照线按相同星期对齐。")
           : f.b - 7 < (f.s ? 6 : 1)
-            ? "No earlier dates available."
-            : "Prior line uses Jan " +
+            ? L("No earlier dates available.","没有可比的历史日期。")
+            : L("Prior line uses Jan ","对照线使用 1 月 ") +
               Math.max(f.s ? 6 : 1, f.a - 7) +
               "–" +
               (f.b - 7) +
-              " where available."}
+              L(" where available."," 日内可用的数据。")}
       </small>
     </section>
   );
@@ -648,8 +652,8 @@ function Lower({ d }: any) {
         <Trend d={d} />
         <section className="pad">
           <div className="head">
-            <h2>Timeout contribution</h2>
-            <small>Share of {num(d.total.late)} trips</small>
+            <h2>{L("Timeout contribution","超时行程贡献排名")}</h2>
+            <small>{L("Share of ","共 ")}{num(d.total.late)} {L("trips","条超时行程")}</small>
           </div>
           {top.slice(0, limit).map((x: any) => (
             <div className="rank" key={x.zid}>
@@ -670,16 +674,16 @@ function Lower({ d }: any) {
               className="link"
               onClick={() => more(limit === 6 ? 300 : 6)}
             >
-              {limit === 6 ? "Show all zones" : "Collapse"}
+              {limit === 6 ? L("Show all zones","查看全部区域") : L("Collapse","收起")}
             </button>
           )}
         </section>
       </div>
       <section className="pad scroll">
         <div className="head">
-          <h2>Timeout rate by pickup zone & hour</h2>
+          <h2>{L("Timeout rate by pickup zone & hour","上车区域 × 小时超时率")}</h2>
           <small>
-            Top zones by volume of timeouts · darker blue to amber · red ≥5%
+            {L("Top zones by volume of timeouts · darker blue to amber · red ≥5%","按超时量选取重点区域 · 蓝至橙表示超时率升高 · 红色 ≥5%")}
           </small>
         </div>
         <div className="heat">
@@ -705,7 +709,7 @@ function Lower({ d }: any) {
                           c.late +
                           " / " +
                           c.valid
-                        : "No records"
+                        : L("No records","无记录")
                     }
                     style={{
                       background:
@@ -727,8 +731,8 @@ function Lower({ d }: any) {
       </section>
       <section className="pad">
         <div className="head">
-          <h2>Area profiles</h2>
-          <small>Land use proxy · PLUTO 26v3 · not trip purpose</small>
+          <h2>{L("Area profiles","不同区域类型的超时率")}</h2>
+          <small>{L("Land use proxy · PLUTO 26v3 · not trip purpose","按 PLUTO 26v3 土地用途推断，与出行目的无关")}</small>
         </div>
         <div className="profiles">
           {d.segments.map((x: any) => (
@@ -736,10 +740,10 @@ function Lower({ d }: any) {
               key={x.kind}
               onClick={() => go({ k: kinds.indexOf(x.kind), page: 1 })}
             >
-              {x.kind}
+              {tr(x.kind)}
               <strong>{pct(x.rate)}</strong>
               <small>
-                {num(x.late)} / {num(x.valid)} valid
+                {num(x.late)} / {num(x.valid)}{L(" valid"," 条有效行程")}
               </small>
             </button>
           ))}
@@ -758,7 +762,7 @@ function Region({ d }: any) {
     <>
       <div className="region">
         <section className="pad">
-          <h2>Analysis scope</h2>
+          <h2>{L("Analysis scope","分析范围")}</h2>
           <Filters side />
         </section>
         <div>
@@ -768,38 +772,38 @@ function Region({ d }: any) {
             <Loading v={context} />
           )}
           <p>
-            Daily context spans the full dataset window for these dimensions.
-            Select a day to narrow results below.
+            {L("Daily context spans the full dataset window for these dimensions. Select a day to narrow results below.","日趋势覆盖当前维度的完整日期范围，点击日期可筛选下方指标和明细。")}
+
           </p>
         </div>
         <section className="pad summary">
-          <h2>{Z[f.z]?.zone || "Selected zones"}</h2>
+          <h2>{Z[f.z]?.zone || L("Selected zones","所选区域")}</h2>
           <p>
-            {Z[f.z]?.borough} {Z[f.z]?.kind}
+            {tr(Z[f.z]?.borough)} {tr(Z[f.z]?.kind)}
           </p>
           <strong>{pct(t.rate)}</strong>
           <button className="link" onClick={() => trip(1)}>
-            {num(t.late)} timeouts ↗
+            {num(t.late)} {L("timeouts ↗","条超时 ↗")}
           </button>{" "}
-          / {num(t.valid)} valid
+          / {num(t.valid)}{L(" valid"," 条有效")}
           {x && !f.r ? (
             <>
-              <h3>Highest excess · {x.zone}</h3>Jan {+x.day_key.slice(-2)} ·{" "}
+              <h3>{L("Highest excess","超额行程最多")} · {x.zone}</h3>{dateLabel(+x.day_key.slice(-2))} ·{" "}
               {hr(x.hr)}
               <p>
-                {pct(x.rate)} vs {pct(x.baseline)} baseline ({num(x.base_late)}{" "}
+                {pct(x.rate)} {L("vs","对比历史同期")} {pct(x.baseline)} {L("baseline","")} ({num(x.base_late)}{" "}
                 / {num(x.base_n)}). <b>{pp(x.delta)}</b>
               </p>
               {x.paired != null && (
                 <p>
-                  Median request to arrival {fix(x.approach_med)} min vs{" "}
+                  {zh ? <>在 {num(x.paired)} 条时间完整且有序的记录中，请求至司机到达的中位数为 {fix(x.approach_med)} 分钟，到达至上车为 {fix(x.boarding_med)} 分钟。</> : <>Median request to arrival {fix(x.approach_med)} min vs{" "}
                   {fix(x.boarding_med)} min from arrival to pickup (
-                  {num(x.paired)} paired).
+                  {num(x.paired)} paired).</>}
                 </p>
               )}
               <small>
-                7 days later · {pct(x.next_rate)} ({num(x.next_valid)} valid).
-                Observational only. — = unavailable.
+                {L("7 days later","次周同期")} · {pct(x.next_rate)} ({num(x.next_valid)} {L("valid","条有效")})
+                {L(" Observational only. — = unavailable.","。仅作跟踪观察，— 表示暂无数据。")}
               </small>
               {x.slot ||
               (x.zid === 132 && x.hr === 0 && x.day_key.endsWith("13")) ? (
@@ -809,7 +813,7 @@ function Region({ d }: any) {
                     go({ page: 2, caseFilters: {}, case: x.slot || "C01" })
                   }
                 >
-                  Review event <ArrowRight size={15} />
+                  {L("Review event","复盘该事件")} <ArrowRight size={15} />
                 </button>
               ) : (
                 <button
@@ -823,14 +827,14 @@ function Region({ d }: any) {
                     })
                   }
                 >
-                  Inspect event trips
+                  {L("Inspect event trips","查看该时段行程")}
                 </button>
               )}
             </>
           ) : (
             <p>
-              No baseline alert in scope. Check volume and history before
-              escalating.
+              {L("No baseline alert in scope. Check volume and history before escalating.","当前范围无基线告警。请先核查行程量及可用历史数据。")}
+
             </p>
           )}
         </section>
@@ -855,11 +859,11 @@ function Trips({ extra = 0 }: any) {
   return (
     <section className="pad trips">
       <div className="head">
-        <h2>{published?"Flagged records":"Trip records"} · {num(d?.total)}</h2>
+        <h2>{published?L("Flagged records","待核查明细"):L("Trip records","行程明细")} · {num(d?.total)}</h2>
         <div className="tools">
           <input
-            aria-label="Source row"
-            placeholder="Find source row"
+            aria-label={tr("Source row")}
+            placeholder={L("Find source row","输入源行号查询")}
             value={id}
             onChange={(e) => {
               find(e.target.value.replace(/\D/g, "").slice(0, 10));
@@ -879,16 +883,16 @@ function Trips({ extra = 0 }: any) {
               to(0);
             }}
           />
-          {published ? <button className="primary" disabled={!d?.total} onClick={()=>snapshot(url+"&export=1").catch(()=>alert("CSV export failed. Please retry."))}>
-          <Download size={15}/> CSV · flagged only</button> : <a className="primary" href={url + "&export=1"}>
-            <Download size={15} /> CSV · all matches
+          {published ? <button className="primary" disabled={!d?.total} onClick={()=>snapshot(url+"&export=1").catch(()=>alert(L("CSV export failed. Please retry.","导出失败，请重试。")))}>
+          <Download size={15}/> {L("CSV · flagged only","导出待核查 CSV")}</button> : <a className="primary" href={url + "&export=1"}>
+            <Download size={15} /> {L("CSV · all matches","导出全部匹配 CSV")}
           </a>}
         </div>
       </div>
       {!d ? (
         <Loading v={v} />
       ) : !d.total ? (
-        <div className="empty">{published?"No flagged records match. All trips remain included in the KPIs unless filtered.":"No matching trip records."}</div>
+        <div className="empty">{published?L("No flagged records match. All trips remain included in the KPIs unless filtered.","无匹配的待核查行程。上方指标仍按筛选范围内的全部行程计算。"):L("No matching trip records.","无匹配行程。")}</div>
       ) : (
         <>
           <div className="scroll">
@@ -918,7 +922,7 @@ function Trips({ extra = 0 }: any) {
                           to(0);
                         }}
                       >
-                        {x}
+                      {tr(x)}
                         {sort === i ? (desc ? " ↓" : " ↑") : ""}
                       </button>
                     </th>
@@ -931,10 +935,10 @@ function Trips({ extra = 0 }: any) {
                     {Object.values(x).map((y: any, i) => (
                       <td key={i}>
                         {i === 9
-                          ? y + " · " + (lookup(y) || "Clear")
+                          ? y + " · " + (lookup(y) || L("Clear","未命中"))
                           : typeof y === "string"
                             ? y
-                                .replace("2025-01-", "Jan ")
+                                .replace("2025-01-", L("Jan ","01-"))
                                 .replace(/(\d)T(\d)/, "$1 $2")
                             : (y ?? "—")}
                       </td>
@@ -945,16 +949,16 @@ function Trips({ extra = 0 }: any) {
             </table>
           </div>
           <div className="tools pager">
-            <small>NYC local · January 2025 · source rows start at 0</small>
+            <small>{L("NYC local · January 2025 · source rows start at 0","纽约当地时间 · 2025 年 1 月 · 源行号从 0 开始")}</small>
             <button disabled={!page} onClick={() => to(page - 1)}>
-              Previous
+              {L("Previous","上一页")}
             </button>
             {page + 1} / {num(Math.ceil(d.total / 20))}
             <button
               disabled={page * 20 + 20 >= d.total}
               onClick={() => to(page + 1)}
             >
-              Next
+              {L("Next","下一页")}
             </button>
           </div>
         </>
@@ -988,15 +992,15 @@ function Quality() {
           <React.Fragment key={x}>
             {i > 0 && <ArrowRight size={16} />}
             <div>
-              {x}
+                {tr(x)}
               <strong>
                 {
                   [
                     num(n),
-                    num(hit) + " flagged",
-                    num(sum("valid")) + " valid waits",
-                    "Zone × hour",
-                    "Monitor & review",
+                    num(hit) + L(" flagged"," 条待核查"),
+                    num(sum("valid")) + L(" valid waits"," 条有效等待"),
+                    L("Zone × hour","区域 × 小时"),
+                    L("Monitor & review","监控与复盘"),
                   ][i]
                 }
               </strong>
@@ -1008,35 +1012,35 @@ function Quality() {
         <section className="pad">
           <div className="head">
             <h2>
-              Rule hits ·{" "}
+              {L("Rule hits","规则命中次数")} ·{" "}
               {num(counts.reduce((a: number, b: number) => a + b, 0))}
             </h2>
-            <small>Click to inspect trips</small>
+            <small>{L("Click to inspect trips","点击规则查看明细")}</small>
           </div>
           {counts.map((c: number, i: number) => (
             <button className="rule" key={i} onClick={() => trip(2 ** i)}>
-              {M.rules[i]}
+                {tr(M.rules[i])}
               <b>{num(c)} ↗</b>
             </button>
           ))}
         </section>
         <section className="pad">
-          <h2>Validation impact</h2>
+          <h2>{L("Validation impact","校验前后对比")}</h2>
           <p>
-            Mean request to pickup ·{" "}
+            {L("Mean request to pickup","平均等待时间")} ·{" "}
             {sum("raw_n") ? fix(sum("raw_s") / sum("raw_n") / 60) : "—"} →{" "}
-            {sum("valid") ? fix(sum("clean_s") / sum("valid") / 60) : "—"} min
-            after excluding {num(n - sum("valid"))} missing or reversed
-            timelines.
+            {sum("valid") ? fix(sum("clean_s") / sum("valid") / 60) : "—"} {L("min","分钟")}
+            {L(" after excluding","。已剔除 ")} {num(n - sum("valid"))} {L("missing or reversed timelines."," 条时间缺失或倒序记录。")}
+
           </p>
           <p>
-            Timeouts = valid waits strictly above 900 seconds / all valid waits.
+            {zh ? "超时率 = 等待超过 900 秒的行程量 ÷ 有效等待行程量。费用、里程或等待超时标记不影响时间有效性。待核查行程按源行号去重。" : <>Timeouts = valid waits strictly above 900 seconds / all valid waits.
             Fare, distance and service flags remain eligible. Flagged trips
-            count each source row once.
+            count each source row once.</>}
           </p>
           <h3>
-            Overlapping rules ·{" "}
-            {num(over.reduce((n: number, x: any) => n + x.n, 0))} trips
+            {L("Overlapping rules","同时命中多项规则")} ·{" "}
+            {num(over.reduce((n: number, x: any) => n + x.n, 0))}{L(" trips"," 条行程")}
           </h3>
           {over.map((x: any) => (
             <div key={x.flags} className="rule">
@@ -1044,19 +1048,27 @@ function Quality() {
               <b>{num(x.n)}</b>
             </div>
           ))}
-          <h3>Storage benchmark · original 3-zone sample</h3>
+          {!f.s ? <>
+            <h3>{L("Monthly benchmark · zone ranking","整月查询实测 · 区域超时排名")}</h3>
+            <p>{L("Detail","逐行统计")} {fix(detailMs)} ms → {L("Zone-hour aggregate","区域小时预聚合")} {fix(hourlyMs)} ms</p>
+            <b>{L("Median query time reduced by ","查询耗时中位数降低 ")}{pct(1-hourlyMs/detailMs)}</b>
+            <p>{L("All 261 observed zone IDs returned identical counts and wait totals.","两种查询返回的 261 个区域编码的有效量、超时量和等待总秒数完全一致。")}</p>
+            <small>{L("Fixed full-month test · DuckDB, 4 threads, 1 warm-up, 10 measured runs. Excludes preparation and rendering.","固定整月测试，不随筛选变化 · DuckDB 4 线程，预热 1 次，计时 10 次。不含预处理及页面渲染。")}</small>
+          </> : <>
+          <h3>{L("Storage benchmark · original 3-zone sample","查询性能实测 · 原三区样本")}</h3>
           <small>
-            4 threads · 1 warm-up · median of 5 runs (ms) · not monthly timings
+            {L("4 threads · 1 warm-up · median of 5 runs (ms) · not monthly timings","4 线程 · 预热 1 次 · 5 次中位数（毫秒）· 仅适用于三区样本")}
           </small>
           {["pickup_zone", "request_hour"].map((q) => (
             <p key={q}>
-              {q} ·{" "}
+              {tr(q)} ·{" "}
               {M.bench
                 .filter((x: any) => x.query === q)
-                .map((x: any) => x.storage + " " + fix(x.median_ms))
+                .map((x: any) => tr(x.storage) + " " + fix(x.median_ms))
                 .join(" / ")}
             </p>
           ))}
+          </>}
         </section>
       </div>
       <Trips />
@@ -1079,24 +1091,28 @@ function Cases({ chosen }: any) {
       return {
         id: "C0" + (i + 1),
         title: [
-          "Midnight pickup delays",
-          "Pickup before request",
-          "Negative base fare",
+          L("Midnight pickup delays","JFK 零点接驾延迟"),
+          L("Pickup before request","上车时间早于请求时间"),
+          L("Negative base fare","基础车费为负"),
         ][i],
         zone: Z[t.zid].zone,
         type: i ? "Data quality" : "Service",
         priority: i === 0 ? "P1" : i === 1 ? "P2" : "P3",
         sample: true,
         hits: i ? count : c.hits,
-        scope: i ? "Jan 6–19 · three zones" : "Jan 13 · 00:00 · JFK",
+        scope: i ? L("Jan 6–19 · three zones","1 月 6–19 日 · 三区样本") : L("Jan 13 · 00:00 · JFK","1 月 13 日 · 00:00 · JFK"),
         t,
         bit,
         periods: [p, c].map((x: any, j) => ({
-          name: i ? ["Jan 6–12", "Jan 13–19"][j] : ["Jan 6", "Jan 13"][j],
+          name: i ? [L("Jan 6–12","1 月 6–12 日"),L("Jan 13–19","1 月 13–19 日")][j] : dateLabel(j?13:6),
           n: i ? x.n : x.valid,
           hits: x.hits,
         })),
-        summary: [
+        summary: zh ? [
+          "较上周一同期变化 "+pp(c.hits/c.valid-p.hits/p.valid)+"。"+c.valid+" 条有效行程中，"+c.hits+" 条等待超过 15 分钟。",
+          "已从等待指标中隔离 "+count+" 条时间倒序记录，其中 "+(p.rounded+c.rounded)+" 条请求恰好落在 5 分钟刻度，占 "+pct((p.rounded+c.rounded)/count)+"。",
+          "共 "+count+" 条负车费记录，威廉斯堡北部有 "+(p.local_hits+c.local_hits)+" 条。示例行程 "+t.trip_miles+" 英里，基础车费 "+t.base_passenger_fare+" 美元。时间有效的行程仍计入等待指标。"
+        ][i] : [
           pp(c.hits / c.valid - p.hits / p.valid) +
             " vs the previous Monday. Of " +
             c.valid +
@@ -1117,7 +1133,7 @@ function Cases({ chosen }: any) {
             " miles. Valid waits are retained.",
         ][i],
         evidence: [
-          "Median request to arrival rose from " +
+          zh ? "请求至司机到达的中位数从 "+fix(p.approach)+" 分钟升至 "+fix(c.approach)+" 分钟；司机到达至上车从 "+fix(p.boarding)+" 分钟变为 "+fix(c.boarding)+" 分钟。" : "Median request to arrival rose from " +
             fix(p.approach) +
             " to " +
             fix(c.approach) +
@@ -1126,23 +1142,23 @@ function Cases({ chosen }: any) {
             " to " +
             fix(c.boarding) +
             " min.",
-          "Compare request and pickup clocks. The row has no valid wait.",
-          "The base fare is signed. The file contains no adjustment ledger.",
+          L("Compare request and pickup clocks. The row has no valid wait.","对照请求与上车时间，该行等待时长无效。保留原行并将等待时长置空，不按零分钟计入指标。"),
+          L("The base fare is signed. The file contains no adjustment ledger.","基础车费为负，公开数据缺少账单调整流水。"),
         ][i],
         hypothesis: [
-          "The increase appears before driver arrival. Dispatch delays and terminal access are competing explanations.",
-          "Scheduled pickups or rounded timestamps may explain the pattern. Booking type is unavailable.",
-          "Billing adjustments could create negative fares. No refund or pricing error is confirmed.",
+          L("The increase appears before driver arrival. Dispatch delays and terminal access are competing explanations.","等待增幅集中在司机到达前。派单延迟、航站楼通行受阻均有可能。"),
+          L("Scheduled pickups or rounded timestamps may explain the pattern. Booking type is unavailable.","可能与预约单时间口径或时间取整有关，公开数据缺少预约标记。"),
+          L("Billing adjustments could create negative fares. No refund or pricing error is confirmed.","账单调整可能产生负车费，目前无法确认退款或计价错误。"),
         ][i],
         action: [
-          "Compare assignment latency, driver availability and access queues by terminal.",
-          "Check booking flags, raw event clocks and timezone transformations before restoring waits.",
-          "Reconcile invoice revisions, credits and fare components against the billing ledger.",
+          L("Compare assignment latency, driver availability and access queues by terminal.","按航站楼对比派单耗时、可用司机数量及入口排队情况。"),
+          L("Check booking flags, raw event clocks and timezone transformations before restoring waits.","核对预约标记、原始事件时间与时区转换逻辑，再决定是否恢复等待指标。"),
+          L("Reconcile invoice revisions, credits and fare components against the billing ledger.","调取账单流水，逐项核对改价、抵扣及费用明细。"),
         ][i],
         follow: [
-          "Compare matched Monday hours for timeout rate and approach P90, checking volume and boarding time.",
-          "Recompute reversed-time share and valid coverage by booking type on the next extract.",
-          "Track negative-fare share and unmatched adjustments by zone each week.",
+          L("Compare matched Monday hours for timeout rate and approach P90, checking volume and boarding time.","对比后续周一同一小时的超时率及接驾 P90，同时检查行程量和到达后等待时间。"),
+          L("Recompute reversed-time share and valid coverage by booking type on the next extract.","下批数据按预约类型复算时间倒序率和有效等待覆盖率，检查是否仍有负等待计入指标。"),
+          L("Track negative-fare share and unmatched adjustments by zone each week.","每周按区域跟踪负车费占比和未匹配的调整流水。"),
         ][i],
         query: { ...init(1), ...(i ? {} : { a: 13, b: 13, h: 0, z: 132 }) },
       };
@@ -1150,14 +1166,14 @@ function Cases({ chosen }: any) {
     .concat(
       m.data.queue.map((x: any) => ({
         id: x.slot,
-        title: "Timeout spike · Jan " + +x.day_key.slice(-2) + " " + hr(x.hr),
+        title: L("Timeout spike · ","超时异动 · ") + dateLabel(+x.day_key.slice(-2)) + " " + hr(x.hr),
         zone: x.zone,
         type: "Service",
         priority: x.priority,
         hits: x.late,
         scope: x.day_key + " · " + hr(x.hr) + " · " + x.zone,
         bit: 1,
-        summary:
+        summary: zh ? num(x.valid)+" 条有效行程中有 "+num(x.late)+" 条超时，超时率较基线变化 "+pp(x.delta)+"，估算多出 "+Math.round(x.excess)+" 条超时行程。" :
           num(x.late) +
           " of " +
           num(x.valid) +
@@ -1167,13 +1183,13 @@ function Cases({ chosen }: any) {
           Math.round(x.excess) +
           " excess trips.",
         periods: [
-          { name: "Prior weeks", n: x.base_n, hits: x.base_late },
-          { name: "Event", n: x.valid, hits: x.late },
+          { name: L("Prior weeks","历史同期"), n: x.base_n, hits: x.base_late },
+          { name: L("Event","异常时段"), n: x.valid, hits: x.late },
           ...(x.next_valid
-            ? [{ name: "+7 days", n: x.next_valid, hits: x.next_late }]
+            ? [{ name: L("+7 days","次周同期"), n: x.next_valid, hits: x.next_late }]
             : []),
         ],
-        evidence:
+        evidence: zh ? "等待时间 P90 为 "+fix(x.p90_min)+" 分钟。在 "+num(x.paired)+" 条时间完整且有序的记录中，接驾耗时中位数为 "+fix(x.approach_med)+" 分钟，到达至上车为 "+fix(x.boarding_med)+" 分钟。" :
           "P90 wait " +
           fix(x.p90_min) +
           " min. Among " +
@@ -1184,13 +1200,13 @@ function Cases({ chosen }: any) {
           fix(x.boarding_med) +
           " min.",
         hypothesis:
-          "Supply imbalance or pickup access delays may contribute. Completed trips alone cannot separate the two.",
+          L("Supply imbalance or pickup access delays may contribute. Completed trips alone cannot separate the two.","可能存在运力不足或接驾通行受阻，单凭完单数据无法区分两者。"),
         action:
-          "Check driver availability and assignment times against nearby zones. Inspect arrival timestamp completeness.",
-        follow:
+          L("Check driver availability and assignment times against nearby zones. Inspect arrival timestamp completeness.","对照周边区域的可用司机数及派单耗时，检查司机到达时间的完整性。"),
+        follow: zh ? "比较后续同一时段与历史基线和未干预对照区域，同时观察行程量及 P90。"+(x.next_valid?"次周超时率 "+pct(x.next_rate)+"，较当期变化 "+pp(x.next_rate-x.rate)+"。":"暂无次周数据。")+"没有干预记录，不能归因于运营措施。" :
           "Compare the next matched hours against baseline and a comparable untreated zone. Check volume and P90. " +
           (x.next_valid
-            ? "Next week observed " + pct(x.next_rate) + "."
+            ? "Next week observed " + pct(x.next_rate) + " (" + pp(x.next_rate-x.rate) + ")."
             : "No next week in scope.") +
           " No intervention is documented.",
         query: {
@@ -1241,8 +1257,8 @@ function Cases({ chosen }: any) {
       <div className="cases">
         <section>
           <div className="head">
-            <h2>Cases · {filtered.length}</h2>
-            <small>Original cases & alerts</small>
+            <h2>{L("Cases","复盘列表")} · {filtered.length}</h2>
+            <small>{L("Original cases & alerts","典型案例与告警")}</small>
           </div>
           <div className="list">
             {filtered.map((y: any) => (
@@ -1255,7 +1271,7 @@ function Cases({ chosen }: any) {
                 <div>
                   <b>{y.title}</b>
                   <small>
-                    {y.zone} · {y.status}
+                    {y.zone} · {tr(y.status)}
                   </small>
                 </div>
                 <ChevronRight size={15} />
@@ -1264,15 +1280,15 @@ function Cases({ chosen }: any) {
           </div>
         </section>
         {!x ? (
-          <section className="empty">No matching cases.</section>
+          <section className="empty">{L("No matching cases.","无匹配案例。")}</section>
         ) : (
           <section className="pad detail">
             <div className="head">
               <small>
-                {x.id} / {x.type} /{" "}
+                {x.id} / {tr(x.type)} /{" "}
                 {x.sample
-                  ? "Original sample · request time"
-                  : "Full month · pickup time"}
+                  ? L("Original sample · request time","三区样本 · 按请求时间")
+                  : L("Full month · pickup time","全月数据 · 按上车时间")}
               </small>
               <Sel
                 label="Review status"
@@ -1284,12 +1300,12 @@ function Cases({ chosen }: any) {
             <h1>{x.title}</h1>
             <p>{x.summary}</p>
             <b>
-              Impact · {num(x.hits)} trips · {x.scope}
+              {L("Impact","影响范围")} · {num(x.hits)} {L("trips","条行程")} · {x.scope}
             </b>
             <div className="pair">
               <div>
                 <h3>
-                  Evidence · {x.bit === 1 ? "timeout rate" : "rule hit rate"}
+                  {L("Evidence","数据证据")} · {x.bit === 1 ? L("timeout rate","超时率") : L("rule hit rate","规则命中率")}
                 </h3>
                 {x.periods.map((p: any) => (
                   <div className="comparison" key={p.name}>
@@ -1312,12 +1328,12 @@ function Cases({ chosen }: any) {
                 ))}
                 <p>{x.evidence}</p>
                 <button className="link" onClick={() => trip(x.bit, x.query)}>
-                  Inspect affected trips <ArrowUpRight size={15} />
+                  {L("Inspect affected trips","查看受影响行程")} <ArrowUpRight size={15} />
                 </button>
                 {x.t && (
                   <>
                     <h3>
-                      Source row {x.t.ride_id} · {x.zone}
+                      {L("Source row","源行号")} {x.t.ride_id} · {x.zone}
                     </h3>
                     {[
                       "request_datetime",
@@ -1329,30 +1345,30 @@ function Cases({ chosen }: any) {
                       "base_passenger_fare",
                     ].map((k) => (
                       <div className="record" key={k}>
-                        {k}
+                        {tr(k)}
                         <span>{x.t[k] ?? "—"}</span>
                       </div>
                     ))}
-                    <p>Flags · {lookup(x.t.flags)}</p>
+                    <p>{L("Flags","命中规则")} · {lookup(x.t.flags)}</p>
                   </>
                 )}
               </div>
               <div>
-                <h3>Root cause hypotheses</h3>
+                <h3>{L("Root cause hypotheses","待验证的原因")}</h3>
                 <p>{x.hypothesis}</p>
-                <h3>Recommended actions</h3>
+                <h3>{L("Recommended actions","建议排查步骤")}</h3>
                 <p>{x.action}</p>
-                <h3>Follow-up metrics</h3>
+                <h3>{L("Follow-up metrics","跟踪与效果验证")}</h3>
                 <p>{x.follow}</p>
-                <h3>Local notes</h3>
+                <h3>{L("Local notes","本地备注")}</h3>
                 <textarea
                   value={notes[x.id]?.text || ""}
-                  placeholder="Owner, evidence, next check…"
+                  placeholder={L("Owner, evidence, next check…","记录负责人、证据和下次核查时间…")}
                   onChange={(e) => edit("text", e.target.value)}
                 />
                 <small>
-                  Saved in this browser. Project review only, independent of
-                  Uber operations.
+                  {L("Saved in this browser. Project review only, independent of Uber operations.","仅保存在此浏览器。状态和备注仅用于项目复盘，不代表 Uber 实际处理进度。")}
+
                 </small>
               </div>
             </div>
@@ -1369,8 +1385,8 @@ function Screen({ page, extra }: any) {
   if (!d.total.n)
     return (
       <section className="empty">
-        No trips match this scope.{" "}
-        <button onClick={() => go(init(f.s))}>Reset filters</button>
+        {L("No trips match this scope.","当前范围内没有行程。")}{" "}
+        <button onClick={() => go(init(f.s))}>{L("Reset filters","重置筛选")}</button>
       </section>
     );
   if (page === 1) return <Region d={d} />;
@@ -1383,12 +1399,12 @@ function Screen({ page, extra }: any) {
         <>
           {d.total.late>0 && !f.z && !f.r && d.geo[0]?.late>0 && (
             <div className="focus">
-              <b>Largest contributor</b>
+              <b>{L("Largest contributor","超时量最高")}</b>
               <button className="link" onClick={()=>go({page:1,z:d.geo[0].zid})}>
                 {Z[d.geo[0].zid].zone} <ArrowUpRight size={14}/>
               </button>
-              <span>{num(d.geo[0].late)} of {num(d.total.late)} timeouts ({pct(d.geo[0].late/d.total.late)}) in this {f.s?'three-zone sample':'selection'}.</span>
-              <small>Queue ranks individual hours by excess volume.</small>
+              <span>{zh ? <>当前{f.s?"三区样本":"范围"}共 {num(d.total.late)} 条超时行程，该区域有 {num(d.geo[0].late)} 条，占 {pct(d.geo[0].late/d.total.late)}。</> : <>{num(d.geo[0].late)} of {num(d.total.late)} timeouts ({pct(d.geo[0].late/d.total.late)}) in this {f.s?'three-zone sample':'selection'}.</>}</span>
+              <small>{L("Queue ranks individual hours by excess volume.","调查队列按单小时超出基线的行程量排序。")}</small>
             </div>
           )}
           <div className="split main">
@@ -1403,7 +1419,18 @@ function Screen({ page, extra }: any) {
 }
 function App() {
   const meta = useData("/api/meta");
-  const [route, update] = state<any>(history.state || { ...init(), page: 0 });
+  const [,renderLanguage]=state(zh)
+  effect(()=>{
+    document.documentElement.lang=zh?'zh-CN':'en'
+    document.title=L('Ride Operations · NYC','纽约出行运营分析 · Ride Operations')
+  },[zh])
+  const [route, update] = state<any>(() => {
+    if(history.state)return history.state
+    const demo=new URLSearchParams(location.search).get("demo")
+    if(demo==="airport")return {...init(),page:1,z:138,a:20,b:20,h:21}
+    if(demo==="clock")return {...init(1),page:2,case:"C02"}
+    return {...init(),page:0}
+  });
   effect(() => {
     history.replaceState(route, "");
     window.onpopstate = (e) => update(e.state || { ...init(), page: 0 });
@@ -1412,7 +1439,7 @@ function App() {
   M = meta.data;
   Z = Object.fromEntries(M.zones.map((x: any) => [x.zid, x]));
   lookup = (v: number) =>
-    M.rules.filter((x: any, i: number) => v & (2 ** i)).join(" + ");
+    M.rules.filter((x: any, i: number) => v & (2 ** i)).map(tr).join(" + ");
   const { page, case: chosen, extra, depth, caseFilters, ...filters } = route;
   f = filters;
   go = (change: any) => {
@@ -1438,29 +1465,30 @@ function App() {
               onClick={() => go({ page: i })}
             >
               <Icon size={16} />
-              {["Overview", "Investigation", "Case review", "Data quality"][i]}
+              {tr(["Overview", "Investigation", "Case review", "Data quality"][i])}
             </button>
           ))}
         </nav>
-        <span className="source">{published?<a href="https://github.com/zhangqingyue127/uber-ride-quality-analysis" target="_blank" rel="noreferrer">NYC TLC · GitHub ↗</a>:"NYC TLC / Historical"}</span>
+        <span className="source">{published?<a href="https://github.com/zhangqingyue127/uber-ride-quality-analysis" target="_blank" rel="noreferrer">NYC TLC · GitHub ↗</a>:L("NYC TLC / Historical","NYC TLC / 历史数据")}</span> 
+        <button className="lang" onClick={()=>{chooseLanguage(!zh);renderLanguage(zh)}} lang={zh?"en":"zh-CN"}>{zh?"English":"中文"}</button>
       </header>
       <main>
-        {published&&<div className="publicnote">January 2025 · Historical NYC TLC data · Full-scope KPIs, flagged trips only in detail tables and CSV. <a className="link" href="https://github.com/zhangqingyue127/uber-ride-quality-analysis#readme">Method &amp; source ↗</a></div>}
+        {published&&<div className="publicnote">{L("January 2025 · Historical NYC TLC data · Full-scope KPIs, flagged trips only in detail tables and CSV.","2025 年 1 月 · NYC TLC 历史数据 · 指标覆盖筛选范围内的全部行程，明细与 CSV 仅提供待核查行程。")} <a className="link" href="https://github.com/zhangqingyue127/uber-ride-quality-analysis#readme">{L("Method & source ↗","方法与数据来源 ↗")}</a></div>}
         <div className="intro">
           <div>
             {depth > 0 && (
               <button onClick={() => history.back()}>
                 <ArrowLeft size={16} />
-                Back
+                {L("Back","返回")}
               </button>
             )}
-            <h1>{pages[page]}</h1>
+            <h1>{tr(pages[page])}</h1>
             <small>
               {page === 2
-                ? "Independent analysis · January 2025"
-                : (f.s ? "3 zones · request" : "NYC · pickup") +
-                  " time · EST · " +
-                  (f.r ? "filtered cohort" : "completed trips")}
+                ? L("Independent analysis · January 2025","独立分析项目 · 2025 年 1 月")
+                : (f.s ? L("3 zones · request","三区样本 · 请求") : L("NYC · pickup","纽约 · 上车")) +
+                  L(" time · EST · ","时间 · 纽约当地时间 · ") +
+                  (f.r ? L("filtered cohort","已筛选") : L("completed trips","已完成行程"))}
             </small>
           </div>
           {page !== 2 && (
@@ -1471,7 +1499,7 @@ function App() {
                   className={f.s === i ? "on" : ""}
                   onClick={() => go({ ...init(i), extra: 0 })}
                 >
-                  {v}
+                  {tr(v)}
                 </button>
               ))}
             </div>
@@ -1494,9 +1522,9 @@ function App() {
           </>
         )}
         <footer>
-          Independent analysis of NYC TLC public trip records · Uber HV0003 ·
+          {zh ? "基于 NYC TLC 公开行程数据的独立分析项目 · Uber HV0003 · 2025 年 1 月 · 与 Uber 无隶属关系。超时率为等待超过 15 分钟的行程占有效等待行程的比例，不含取消及派单漏斗数据。" : <>Independent analysis of NYC TLC public trip records · Uber HV0003 ·
           January 2025 · Not affiliated with Uber. Timeout = wait &gt; 15 min /
-          valid trips. No cancellation or dispatch funnel.
+          valid trips. No cancellation or dispatch funnel.</>}
         </footer>
       </main>
     </>

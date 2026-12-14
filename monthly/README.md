@@ -1,30 +1,18 @@
-# Ride Operations | NYC · January 2025
+# Ride Operations｜运行与复现
 
-[Overview](screenshots/overview.png) · [Regional investigation](screenshots/region.png) · [Case review](screenshots/case.png) · [Data quality](screenshots/audit.png) · [Power BI](PowerBI/MonthlyOps.pbix) · [中文简历与口径](analysis_zh.md)
+[在线面板](https://zhangqingyue127.github.io/uber-ride-quality-analysis/) · [中文演示流程](DEMO.md) · [项目说明](../README.md) · [English](README.en.md)
 
-Independent historical analysis of completed Uber trips in the NYC TLC public file. No live connection to Uber. Dispatch attempts, rejected requests, cancellations and customer reports are unavailable.
+## 快速使用
 
-## A two-minute investigation
+默认中文，右上角可切换语言。可通过 [中文入口](https://zhangqingyue127.github.io/uber-ride-quality-analysis/?lang=zh) 或 [英文入口](https://zhangqingyue127.github.io/uber-ride-quality-analysis/?lang=en) 临时指定语言。区域名称沿用 TLC 原始命名。浏览器仅在本地保存复盘备注和语言偏好。
 
-1. Start at **Overview**. 189,786 out of 15,235,488 valid waits exceeded 900 seconds (1.25%). JFK has the largest monthly contribution (11.59%). Switch the map between counts and rates. Low-volume zones can have high rates.
-2. Open the first queue item. At LaGuardia on Jan 20 at 21:00, 334 of 848 valid waits timed out (39.39%). Earlier Mondays at 21:00 had 173 / 1,446 (11.96%). At that rate about 101 timeouts were expected, so the estimated excess is 233. Drill into the daily plot or the highlighted count and export all matching rows.
-3. **Review event** separates evidence from hypotheses. Of 847 paired arrivals, median request-to-arrival took 12.48 minutes and arrival-to-pickup 0.62 minutes. Compare supply and assignment logs with terminal access times before assigning a cause. Jan 27 had 74 / 750 (9.87%). There is no documented intervention. A causal claim would require an intervention log, comparable controls and repeated post-period checks.
-4. In **Case review**, the first three entries reproduce the original project. Open C01 for JFK, C02 for timestamp order, C03 for negative fare. Local status and notes use browser storage per origin. The 380 machine-selected windows are leads, not reviewed incidents. [Follow-up template](output/followup_template.csv) is a separate starting worksheet for an owner, evidence, intervention date and outcome. It does not sync with browser notes.
-5. Switch to **3-zone sample** and **Data quality**. Inspect rule overlaps and click negative base fare to see 19 rows. The original benchmark is for that sample only.
+已准备好环境的 Windows 电脑可双击 `Start Ride Operations.cmd`。本地服务地址为 http://127.0.0.1:8766/ 。本地版支持查询全部行程，网页版仅开放待核查明细。
 
-## GitHub Pages
+## 全新安装
 
-[Open the interactive console](https://zhangqingyue127.github.io/uber-ride-quality-analysis/). The same UI reads a static snapshot on Pages. Initial KPIs and alert rankings come from DuckDB. For filtering, the browser decodes sorted wait-second differences grouped by zone, day, hour and validation mask. It reconstructs exact histograms and interpolates quantiles. All flagged rows are available by day for drill-through. Unflagged detail stays local. No backend or login is required. Use a current browser with DecompressionStream support.
+建议 Python 3.14、Node 24、curl。以下命令在仓库根目录的 PowerShell 运行。已有一月原始文件时，可设置 TLC_RAW 指向其目录，跳过下载。区域地图和分类已随项目提供。
 
-After rebuilding the local data, run `python publish_data.py` in monthly, then `npm run pages` and `node check-snapshot.mjs` in web using Node 24. Serve docs via HTTP for preview. Set SITE_URL to the preview URL and run `npm test` to regenerate screenshots. Deploy the docs directory on main. The release-specific encoder assumes no missing timestamps and waits under 10,702 seconds.
-
-## Running locally
-
-On the prepared Windows machine double-click **Start Ride Operations.cmd**. It reuses a running instance at http://127.0.0.1:8766/ or starts Python. Keep the console open when started this way. No cloud credentials are needed.
-
-For a fresh checkout use Python 3.14, Node 24 and curl. Start in the repository root. The download checks the pinned January release. A pre-existing file may instead be placed under data/raw or an absolute TLC_RAW directory. The map and zone classifications are bundled.
-
-~~~powershell
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r monthly/requirements.txt
@@ -37,16 +25,30 @@ npm ci
 npm run build
 cd ..
 python launch.py
-~~~
+```
 
-For headless service run `python -m uvicorn server:app --host 127.0.0.1 --port 8766`. In web run `npm test` with the service running and Edge or Chrome installed (or set BROWSER_PATH). Tests write the four screenshots. Stop the API before rebuilding data and restart to clear the in-memory query cache. Unfiltered CSV can be very large. Exports include the entire filtered set in scan order. Table sorting affects the interactive page only.
+刷新数据前请停止 API，重新启动后查询缓存随之重建。全量 CSV 较大，建议缩小范围后导出。
 
-## Pipeline and definitions
+## 数据与代码
 
-- [TLC monthly file](https://d37ci6vzurychx.cloudfront.net/trip-data/fhvhv_tripdata_2025-01.parquet) · [HVFHS dictionary](https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_hvfhs.pdf) · [TLC zones](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zones.zip) · [Zone lookup](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv) · [PLUTO](https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks/about_data). See [input hashes](output/sources.json).
-- [detail.sql](detail.sql) preserves all 15,356,455 HV0003 rows in the January pickup file. Local timestamps, zero-based physical source row IDs. 851 requests precede Jan 1. Original study uses Jan 6–19 **requests** at IDs 132, 161, 255 in this file.
-- [monitor.sql](monitor.sql) validates ordered request, pickup and dropoff timestamps. Only missing or reversed core timestamps exclude waits. On-scene time is optional and must be between request and pickup for paired metrics. Other flags stay visible. 336,133 rule hits affect 334,492 distinct rows. 1,640 rows hit multiple rules. Bit weights in order are 1 timeout, 2 reversed, 4 missing time, 8 distance ≤0, 16 negative base fare, 32 base fare above $30/mile for ≥1 mile, 64 speed above 80 mph with valid wait, 128 duration ≤0, 256 missing motion or fare, 512 missing or out-of-range zone. A flag is a review signal.
-- [server.py](server.py) uses DuckDB over local Parquet. Percentiles are continuous quantiles of individual waits, in seconds before display conversion. Rates are ratios of summed counts. Exception filters redefine the cohort, so a timeout-only cohort necessarily has 100% timeout rate. With a rule selected, the queue lists up to 50 highest hit counts with prior-week counts. The hourly comparison shifts the selected range back seven days, clipped to available dates. The daily view shows the full date context. Missing baseline points are unknown.
-- [review.sql](review.sql) adds next-week observations after scoring. Compare the same zone, weekday and hour 7, 14 and 21 days earlier within January. At least two weeks must each have ≥30 valid trips, pooled baseline ≥150 and current ≥75. Require ≥5 percentage points increase and ≥10 excess timeouts. P1 ≥50 excess, P2 ≥25, P3 otherwise. Thresholds are analyst choices. The short sample uses one week, ≥100 valid per slot on both dates and ≥5 pp increase. Original case priorities are manual triage labels.
-- [zones.py](zones.py) builds simplified SVG paths and joins tax-lot points to TLC polygons by LocationID. 262 NYC zones mapped, 259 observed. IDs 103–105 have no pickups. Outside/unknown IDs stay in totals. 132 and 138 are airports. Other areas require ≥30 matched lots and ≥100,000 ft². Classify by office + retail ≥40% or residential ≥70% of residential + commercial floor space. Remaining areas are mixed or insufficient. PLUTO 26v3 is a later land-use proxy, not a historical 2025 classification or a passenger-purpose label. To rebuild, put taxi_zones.zip and [pluto.csv](https://data.cityofnewyork.us/resource/64uk-42ks.csv?$select=xcoord,ycoord,resarea,comarea,officearea,retailarea,version&$limit=1500000&$order=bbl) beside the source data and run `python zones.py` before run.py. The public PLUTO endpoint can change.
-- [Power BI](PowerBI/MonthlyOps.pbix) imports 185,743 zone-hour rows, 380 alerts and 3,800 longest-wait examples (10 per alert). The second page filters examples by alert slot. To relocate the data run `python powerbi_month.py` from monthly, open PowerBI/MonthlyOps.pbip in Desktop, refresh and save as PBIX. The web console retains full drill-through and exact quantiles.
+| 模块 | 用途 |
+|---|---|
+| [detail.sql](detail.sql) | 保留源行号、提取 HV0003 行程、校验时间、拆分司机到达前后等待 |
+| [monitor.sql](monitor.sql) | 规则掩码、区域小时聚合、滚动基线与异常筛选 |
+| [review.sql](review.sql) | 告警排序、关联次周观察值、导出重点明细 |
+| [server.py](server.py) | 通过 FastAPI 和 DuckDB 提供明细、连续分位数及聚合查询 |
+| [zones.py](zones.py) | 地块点与 TLC 区域匹配、生成地图和用途分类 |
+| [demo_checks.sql](demo_checks.sql) | 核对两条演示的原始证据 |
+| [benchmark_month.py](benchmark_month.py) | 重跑区域排名耗时对照，更新本机计时文件 |
+
+规则权重依次为 1 等待超时、2 时间倒序、4 时间缺失、8 里程非正、16 基础车费为负、32 行驶至少 1 英里且每英里基础车费超过 30 美元、64 时间有效且时速超过 80 英里、128 行程时长非正、256 里程或时长或费用缺失、512 区域编码缺失或越界。组合命中按位相加。只有关键时间缺失或倒序会使等待时长无效。
+
+机场采用区域 132、138。其他市内区域至少需要 30 个匹配地块及 10 万平方英尺建筑面积。办公与零售占住宅和商业总面积至少 40% 归入商业区，住宅占比至少 70% 归入住宅区，其余归为混合或证据不足。原始输入哈希见 [sources.json](output/sources.json)。
+
+## 网页和报表
+
+在 monthly 中运行 `python publish_data.py` 生成压缩快照。进入 web 后执行 `npm run pages` 和 `node check-snapshot.mjs`。GitHub Pages 从 main 的 docs 目录部署。已启动服务时运行 `npm test` 测试本地版，设置 SITE_URL 后可测试网页版并更新截图。使用支持 DecompressionStream 的新版本浏览器。
+
+快照使用日、小时、区域和规则组合分组，并对排序后的等待秒数做无损差分编码。当前版本锁定 2025 年 1 月数据，要求无缺失时间且等待秒数小于 10,702。更换数据集时需要同步调整编码和验证脚本。筛选异常规则会改变指标分母，选择超时规则后超时率为 100% 属于预期。
+
+[Power BI 文件](PowerBI/MonthlyOps.pbix) 可直接打开。更换数据目录后在 monthly 内运行 `python powerbi_month.py`，在 Desktop 打开 PowerBI/MonthlyOps.pbip，刷新后另存为 PBIX。第二页按时段关联等待最长的 10 条超时记录。本地备注不与 [跟进模板](output/followup_template.csv) 自动同步。
